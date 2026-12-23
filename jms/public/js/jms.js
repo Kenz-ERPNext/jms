@@ -4,7 +4,7 @@
 // always opens BELOW the input. In tall dialogs (Create Expense etc.) on small
 // screens, the Posting Date sits at the bottom of the viewport, the calendar
 // falls off-screen, and scrolling the modal blurs the input and closes it.
-// Make the picker viewport-aware for dialog fields: open above when there is
+// Make  the picker viewport-aware for dialog fields: open above when there is
 // no room below but enough room above.
 $(document).ready(function () {
 	if (!frappe.ui.form.ControlDate) return;
