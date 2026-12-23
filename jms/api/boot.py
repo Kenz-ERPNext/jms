@@ -48,8 +48,9 @@ def _office_data():
 	return {
 		"company": company,
 		"currency": frappe.get_cached_value("Company", company, "default_currency") if company else None,
-		# the Job each row of a new Journal Entry starts with (SBM's form)
-		"default_je_job": settings.get("default_journal_entry_job"),
+		# the Job each row of a new Journal Entry starts with (SBM's form): JMS Settings,
+		# else the default of the Job field on Journal Entry Account, as in ERPNext's form
+		"default_je_job": settings.get("default_journal_entry_job") or _je_job_field_default(),
 		# A flag never saved on the Single is None: treat it as on, like get_financials.
 		"settings": {f: 1 if settings.get(f) is None else int(settings.get(f)) for f in SETTING_FLAGS},
 		# the address country a new customer gets (Customer quick form)
@@ -57,3 +58,9 @@ def _office_data():
 		# Party Type -> account type, as ERPNext's desk boot has it (report filters use it)
 		"party_account_types": dict(frappe.get_all("Party Type", fields=["name", "account_type"], as_list=1)),
 	}
+
+
+def _je_job_field_default():
+	"""The default set on Journal Entry Account's Job field (Customize Form), if any."""
+	field = frappe.get_meta("Journal Entry Account").get_field("job")
+	return (field and field.default) or None

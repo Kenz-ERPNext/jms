@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
 import { describe, expect, it } from "vitest";
 
-import { fromDoc, partyTypeFor, toDoc, totals } from "./journalEntry";
+import { balancingAmount, fromDoc, partyTypeFor, toDoc, totals } from "./journalEntry";
 
 describe("journal entry", () => {
 	const values = {
@@ -90,5 +90,17 @@ describe("journal entry", () => {
 		expect(partyTypeFor("Receivable")).toBe("Customer");
 		expect(partyTypeFor("Payable")).toBe("Supplier");
 		expect(partyTypeFor("Bank")).toBeUndefined();
+	});
+
+	it("gives a row the amount that balances the others", () => {
+		expect(balancingAmount([{ debit: 100 }, {}], 1)).toEqual({ debit: null, credit: 100 });
+		expect(balancingAmount([{ credit: 40 }, { debit: 99 }], 1)).toEqual({
+			debit: 40,
+			credit: null,
+		});
+		expect(balancingAmount([{ debit: 50 }, {}, { credit: 50 }], 1)).toEqual({
+			debit: null,
+			credit: null,
+		});
 	});
 });

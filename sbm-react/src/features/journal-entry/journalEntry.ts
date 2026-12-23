@@ -55,6 +55,15 @@ export function totals(rows: JeRow[] = []) {
 	return { debit, credit, difference: round(debit - credit) };
 }
 
+/** The debit or credit row `index` needs so the entry balances, from all the other
+ * rows: more debit elsewhere gives it a credit, more credit a debit. */
+export function balancingAmount(rows: JeRow[], index: number): Pick<JeRow, "debit" | "credit"> {
+	const { difference } = totals(rows.filter((_, i) => i !== index));
+	if (difference > 0) return { debit: null, credit: difference };
+	if (difference < 0) return { debit: -difference, credit: null };
+	return { debit: null, credit: null };
+}
+
 const day = (d?: Dayjs) => (d ? d.format("YYYY-MM-DD") : undefined);
 
 export function toDoc(

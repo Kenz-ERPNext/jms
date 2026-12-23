@@ -1,9 +1,12 @@
-// The account rows of a Journal Entry form: account, party type and party, job,
-// debit or credit (typing one clears the other), with the totals and the difference
-// underneath. A receivable or payable account sets its party type.
+// The account rows of a Journal Entry form: account, party type and party, job (with
+// a link that opens it), debit or credit (typing one clears the other), with the
+// totals and the difference underneath. A receivable or payable account sets its
+// party type. An amount typed in a row puts the balancing amount in the next row
+// (useNextRowBalance).
 
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import { Button, Form, Input, InputNumber, Table, Typography } from "antd";
+import type { Key } from "react";
 
 import FocusSelect from "@/components/FocusSelect";
 import LinkSelect from "@/components/LinkSelect";
@@ -12,7 +15,9 @@ import { formatMoney } from "@/lib/format";
 import { callMethod } from "@/lib/frappe";
 import { tokens } from "@/theme/tokens";
 
+import JeJobField from "./JeJobField";
 import { PARTY_TYPES, partyTypeFor, totals, type JeRow } from "./journalEntry";
+import { useNextRowBalance } from "./useNextRowBalance";
 
 /** A new row: no amounts, the default job (JMS Settings), changeable. */
 export const newRow = (): JeRow => ({
@@ -44,8 +49,15 @@ export default function JeAccountsTable() {
 		...(company ? [{ field: "company", operator: "eq" as const, value: company }] : []),
 	];
 
-	/** Debit or Credit; typing one clears the other. */
-	const amount = (field: "debit" | "credit", other: "debit" | "credit") => ({
+	/** Typing an amount clears the other side and balances the next row. */
+	const amountChanged = useNextRowBalance(form);
+
+	/** Debit or Credit column. */
+	const amount = (
+		field: "debit" | "credit",
+		other: "debit" | "credit",
+		fields: { key: Key }[],
+	) => ({
 		title: field === "debit" ? "Debit" : "Credit",
 		width: 140,
 		align: "right" as const,
@@ -54,7 +66,7 @@ export default function JeAccountsTable() {
 				<InputNumber
 					min={0}
 					style={{ width: 130 }}
-					onChange={(v) => v && form.setFieldValue(["accounts", f.name, other], null)}
+					onChange={(v) => amountChanged(f.name, other, v as number | null, fields)}
 				/>
 			</Form.Item>
 		),
@@ -140,19 +152,15 @@ export default function JeAccountsTable() {
 							},
 							{
 								title: "Job",
-								width: 170,
+								width: 200,
 								render: (_, f) => (
 									<Form.Item name={[f.name, "job"]} noStyle>
-										<LinkSelect
-											doctype="Job"
-											placeholder="Job"
-											style={{ width: 160 }}
-										/>
+										<JeJobField />
 									</Form.Item>
 								),
 							},
-							amount("debit", "credit"),
-							amount("credit", "debit"),
+							amount("debit", "credit", fields),
+							amount("credit", "debit", fields),
 							{
 								width: 40,
 								render: (_, f) => (
